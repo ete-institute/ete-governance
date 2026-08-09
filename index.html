@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ÉTÈ · 治理层 / Governance Layer · World-Model Audit</title>
+<link href="https://cdn.jsdelivr.net/npm/cesium@1.122/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.122/Build/Cesium/Cesium.js"></script>
+<style>
+  :root{
+    --ground:#fbfaf7;--panel:#fff;--ink:#14110f;--ink-soft:#5f584f;--ink-faint:#8f887d;
+    --hair:#e6e0d2;--magenta:#b3128a;--magenta-soft:#d64bb0;--purple:#6d28d9;
+    --green:#5f8a48;--green-deep:#3f6a2e;--cream:#efe6d2;--cream-line:#e0d4b8;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--serif:"Times New Roman",Times,Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--ground);color:var(--ink);font-family:var(--serif);display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  .em{color:var(--magenta);font-style:italic}.mono{font-family:var(--mono)}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:14px 24px 12px;border-bottom:1px solid var(--hair)}
+  .brand .mark{font-size:13px;letter-spacing:.34em;font-weight:700}
+  .brand .sub{font-size:11px;letter-spacing:.16em;color:var(--ink-soft)}
+  .thesis{flex:1;text-align:center;line-height:1.3}
+  .thesis .zh{font-size:18px;font-weight:700}.thesis .en{font-size:12px;font-style:italic;color:var(--ink-soft)}
+  .clock{min-width:150px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.7}
+  .clock b{color:var(--ink)}
+  .stage{flex:1;display:grid;grid-template-columns:1.55fr 1fr;min-height:0}
+  .viewport{position:relative;border-right:1px solid var(--hair);min-height:0;overflow:hidden;background:#eef0ea}
+  #cesium{position:absolute;inset:0}
+  #overlay{position:absolute;inset:0;pointer-events:none}
+  .cesium-viewer-bottom,.cesium-widget-credits{display:none!important}
+  .beat{position:absolute;left:14px;top:12px;max-width:66%;font-size:12.5px;line-height:1.5;color:var(--ink);
+    background:rgba(255,255,255,.86);backdrop-filter:blur(3px);padding:9px 13px;border-left:2px solid var(--magenta)}
+  .beat .en{color:var(--ink-soft);font-style:italic;font-size:11px}
+  .legend{position:absolute;left:14px;bottom:12px;display:flex;flex-direction:column;gap:5px;font-size:11px;
+    color:var(--ink-soft);background:rgba(255,255,255,.8);padding:8px 11px;border:1px solid var(--hair)}
+  .legend .row{display:flex;align-items:center;gap:8px}.legend .sw{width:15px;height:0;border-top:2px solid #000}
+  .dets{position:absolute;right:12px;top:12px;max-width:230px;font-size:11px;background:rgba(255,255,255,.86);
+    border:1px solid var(--hair);padding:8px 10px;line-height:1.55;display:none}
+  .dets b{font-size:11.5px}.dets .d{font-family:var(--mono);color:var(--ink-soft)}
+  .panel{background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .verdict{padding:15px 20px 12px;border-bottom:1px solid var(--hair)}
+  .verdict .tag{font-size:11px;letter-spacing:.2em;color:var(--ink-faint)}
+  .verdict .state{font-size:29px;font-weight:700;margin-top:4px}
+  .verdict .state .en{font-size:14px;font-weight:400;font-style:italic;color:var(--ink-soft);margin-left:10px}
+  .verdict.permit .state{color:var(--green-deep)}.verdict.halt .state{color:var(--magenta)}
+  .verdict .reason{font-size:12.5px;color:var(--ink-soft);margin-top:6px;line-height:1.5;min-height:34px}
+  .readout{padding:11px 20px;border-bottom:1px solid var(--hair);font-size:12.5px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px}
+  .kv dt{color:var(--ink-faint);white-space:nowrap}
+  .kv dd{margin:0;text-align:right;font-family:var(--mono);font-size:11.5px}.kv dd.zh{font-family:var(--serif);font-size:12.5px}
+  .formula{margin-top:9px;padding-top:8px;border-top:1px dashed var(--hair);font-style:italic;color:var(--magenta);font-size:13px;text-align:center}
+  .ledger-wrap{flex:1;min-height:70px;display:flex;flex-direction:column;border-bottom:1px solid var(--hair)}
+  .ledger-head{display:flex;justify-content:space-between;align-items:baseline;padding:9px 20px 5px}
+  .ledger-head .zh{font-size:12.5px;font-weight:700}.ledger-head .en{font-size:10px;color:var(--ink-faint);letter-spacing:.06em}
+  .ledger{flex:1;overflow-y:auto;padding:0 12px 6px}
+  .lrow{display:grid;grid-template-columns:28px 10px 40px 26px 1fr;gap:8px;align-items:center;padding:4px 8px;
+    font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);border-bottom:1px solid #f2eee4}
+  .lrow .seq{color:var(--ink-faint)}.lrow .dot{width:7px;height:7px;border-radius:50%}
+  .lrow.permit .dot{background:var(--green)}.lrow.halt .dot{background:var(--magenta)}
+  .lrow .h{color:var(--ink);text-align:right;overflow:hidden;text-overflow:ellipsis}
+  .recompute{padding:10px 20px;border-bottom:1px solid var(--hair)}
+  .recompute .line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .recompute .zh{font-size:12.5px;font-weight:700}.recompute .en{font-size:10px;color:var(--ink-faint)}
+  .pill{font-family:var(--mono);font-size:10.5px;padding:3px 9px;border:1px solid var(--hair);color:var(--ink-soft)}
+  .pill.ok{color:var(--green-deep);border-color:#cfe0be;background:#f4f8ee}
+  .pill.bad{color:var(--magenta);border-color:#f0c8e4;background:#fdeef7}
+  .keyline{margin-top:6px;font-family:var(--mono);font-size:9.5px;color:var(--ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .keyline b{color:var(--ink)}
+  .controls{padding:11px 14px;display:flex;flex-wrap:wrap;gap:6px}
+  button{font-family:var(--serif);font-size:12px;color:var(--ink);background:#fff;border:1px solid var(--hair);padding:6px 10px;cursor:pointer;line-height:1.1}
+  button .en{display:block;font-size:9px;color:var(--ink-faint);font-style:italic;margin-top:2px}
+  button:hover{border-color:var(--ink-soft)}button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}button.primary .en{color:#c9c3b8}
+  button.accent{border-color:var(--magenta);color:var(--magenta)}button.accent .en{color:var(--magenta-soft)}
+  .base{background:var(--cream);border-top:1px solid var(--cream-line);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 24px;flex-wrap:wrap}
+  .base .l{font-size:12px;color:#6a5f45}.base .l b{letter-spacing:.14em}
+  .base .r{font-size:11px;color:#8a7c58;font-family:var(--mono)}
+  .fatal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;
+    background:rgba(251,250,247,.95);font-size:14px;line-height:1.7;color:var(--ink-soft);z-index:5}
+  .fatal .em{display:block;margin-top:8px}
+  @media (max-width:940px){.stage{grid-template-columns:1fr;grid-template-rows:52vh 1fr}.viewport{border-right:none;border-bottom:1px solid var(--hair)}.thesis .en{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="mark">ÉTÈ · INSTRUMENT</div><div class="sub">治理层 / GOVERNANCE LAYER</div></div>
+  <div class="thesis">
+    <div class="zh">世界模型渲染真实空间。<span class="em">ÉTÈ</span> 提供合规审计层。</div>
+    <div class="en">World models render the real world. ÉTÈ provides the compliance-audit layer.</div>
+  </div>
+  <div class="clock"><div><b id="clk-loc">—</b></div><div>seq <b id="clk-seq">0</b> · <b id="clk-mode">待机 idle</b></div></div>
+</header>
+
+<div class="stage">
+  <div class="viewport" id="viewport">
+    <div id="cesium"></div>
+    <canvas id="overlay"></canvas>
+    <div class="beat" id="beat"><div>正在连接治理服务并加载真实世界瓦片……</div><div class="en">Connecting to the governance service and loading real-world tiles…</div></div>
+    <div class="legend">
+      <div class="row"><span class="sw" style="border-color:var(--green)"></span> 真实地形/建筑 · real terrain & buildings</div>
+      <div class="row"><span class="sw" style="border-color:var(--magenta)"></span> 合规包络 M · permitted envelope</div>
+      <div class="row"><span class="sw" style="border-color:var(--purple)"></span> 具身智能体 P(t) · embodied agent</div>
+    </div>
+    <div class="dets" id="dets"></div>
+  </div>
+
+  <div class="panel">
+    <div class="verdict permit" id="verdict">
+      <div class="tag">当前判定 / CURRENT VERDICT</div>
+      <div class="state" id="v-state">待机<span class="en">idle</span></div>
+      <div class="reason" id="v-reason">仪器就绪。规则已编译为地理包络 M。<br><span class="em">Instrument ready. Rules compiled into the geographic envelope M.</span></div>
+    </div>
+    <div class="readout">
+      <dl class="kv">
+        <dt>智能体 / agent</dt><dd id="r-agent">UAS-01</dd>
+        <dt>位置 P(t) lon,lat,h</dt><dd id="r-pos">—</dd>
+        <dt>包络 P(t) ∈ M</dt><dd id="r-inm" class="zh">—</dd>
+        <dt>证据分级 / grade</dt><dd id="r-grade" class="zh">der 推导</dd>
+        <dt>动作 / action</dt><dd id="r-action" class="zh">巡航 traverse</dd>
+        <dt>人类签名 σ</dt><dd id="r-sig" class="zh">无 none</dd>
+      </dl>
+      <div class="formula">grade(v) = ⨆<sub>i</sub> grade(x<sub>i</sub>) &nbsp;·&nbsp; P(t) ∈ M</div>
+    </div>
+    <div class="ledger-wrap">
+      <div class="ledger-head"><span class="zh">签名审计流</span><span class="en">Ed25519 · SHA-256 CHAIN</span></div>
+      <div class="ledger" id="ledger"></div>
+    </div>
+    <div class="recompute">
+      <div class="line"><div><span class="zh">第三方独立重算</span> <span class="en">THIRD-PARTY VERIFY</span></div><span class="pill" id="rc-pill">未运行 not run</span></div>
+      <div class="keyline">root <b id="rc-root">—</b></div>
+      <div class="keyline">pubkey <b id="rc-key">—</b></div>
+    </div>
+    <div class="controls">
+      <button class="primary" id="btn-auto">自动演示<span class="en">Auto demo</span></button>
+      <button id="btn-play">播放<span class="en">Play</span></button>
+      <button id="btn-step">步进<span class="en">Step</span></button>
+      <button class="accent" id="btn-detect">捕获并检测<span class="en">Capture & detect</span></button>
+      <button id="btn-inject">注入不可信<span class="en">Inject untrusted</span></button>
+      <button id="btn-sign">人类签名 σ<span class="en">Human sign</span></button>
+      <button id="btn-rc">重算<span class="en">Recompute</span></button>
+      <button id="btn-reset">重置<span class="en">Reset</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="base">
+  <div class="l"><b>ÉTÈ Institute</b> · Eternal Terra Ear · 永地耳 &nbsp;—&nbsp; 从条文到可验证的记录 / From clause to verifiable record</div>
+  <div class="r">partnership@ete.institute · www.ete.institute</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const short=h=>h?h.slice(0,12)+'…':'—';
+function beat(zh,en){$('beat').innerHTML=`<div>${zh}</div><div class="en">${en}</div>`;}
+function fatal(zh,en){const d=document.createElement('div');d.className='fatal';d.innerHTML=`<div>${zh}<span class="em">${en}</span></div>`;$('viewport').appendChild(d);}
+
+let CFG=null, viewer=null, PATH=[], PRISMS=[], GATE=2;
+const S={committed:0,render:0,playing:false,mode:'idle',ended:false,holding:false,
+         signed:false,att:false,autodetDone:false,holdStart:0,t:0};
+let agentEnt=null, plumbEnt=null;
+
+/* ---------- geometry helpers (mirror the server for smooth motion) ---------- */
+function ptInRing(lon,lat,ring){let inside=false,n=ring.length,j=n-1;
+  for(let i=0;i<n;i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
+    if(((yi>lat)!=(yj>lat))&&(lon<(xj-xi)*(lat-yi)/((yj-yi)||1e-12)+xi))inside=!inside;j=i;}return inside;}
+function inM(lon,lat,h){for(const p of PRISMS){if(h>=p.h_min&&h<=p.h_max&&ptInRing(lon,lat,p.footprint))return true;}return false;}
+function posAt(d){d=Math.max(0,Math.min(PATH.length-1,d));const i=Math.floor(d),f=d-i;
+  const a=PATH[i],b=PATH[Math.min(PATH.length-1,i+1)];
+  return {lon:a.lon+(b.lon-a.lon)*f,lat:a.lat+(b.lat-a.lat)*f,h:a.h+(b.h-a.h)*f};}
+function actionAt(d){const w=PATH[Math.min(PATH.length-1,Math.ceil(d))];return {name:w.action,high_impact:!!w.high_impact};}
+
+/* ---------- init ---------- */
+async function init(){
+  try{CFG=await (await fetch('/api/config')).json();}
+  catch(e){fatal('未能连接治理服务。请先运行 Python 服务： <span class="mono">uvicorn app:app --port 8000</span>，再打开 http://localhost:8000',
+                 'Could not reach the governance service. Run the Python service first, then open the local URL.');return;}
+  const sc=CFG.scenario; PATH=sc.path; PRISMS=sc.envelope.prisms; GATE=sc.gate_index;
+  $('clk-loc').textContent=sc.location.name;
+  $('rc-key').textContent=short(CFG.public_key);
+
+  if(!CFG.ion_token){
+    fatal('缺少 Cesium ion Token。请在服务端设置 <span class="mono">CESIUM_ION_TOKEN</span>（免费申请：ion.cesium.com），真实世界瓦片即可加载。',
+          'No Cesium ion token set. Export CESIUM_ION_TOKEN (free at ion.cesium.com) so the real-world tiles load.');
+    return;
+  }
+  Cesium.Ion.defaultAccessToken=CFG.ion_token;
+
+  viewer=new Cesium.Viewer('cesium',{
+    baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,timeline:false,
+    animation:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,
+    contextOptions:{webgl:{preserveDrawingBuffer:true}}
+  });
+  viewer.scene.skyAtmosphere.show=true;
+
+  // real-world model: prefer Google Photorealistic 3D Tiles, fall back to OSM Buildings + terrain
+  let loaded=false;
+  if(CFG.google_photorealistic){
+    try{const t=await Cesium.Cesium3DTileset.fromIonAssetId(2275207);viewer.scene.primitives.add(t);
+        viewer.scene.globe.show=false;loaded=true;
+        beat('已加载 Google 真实感三维瓦片。','Google Photorealistic 3D Tiles loaded.');}
+    catch(e){/* fall through */}
+  }
+  if(!loaded){
+    try{viewer.scene.setTerrain(Cesium.Terrain.fromWorldTerrain());}catch(e){}
+    try{viewer.scene.primitives.add(await Cesium.createOsmBuildingsAsync());}catch(e){}
+    beat('已加载真实地形与 OSM 建筑。','Real terrain and OSM Buildings loaded.');
+  }
+
+  // envelope M as extruded geo-prisms
+  for(const p of PRISMS){
+    const pos=[];p.footprint.forEach(c=>pos.push(c[0],c[1]));
+    viewer.entities.add({polygon:{hierarchy:Cesium.Cartesian3.fromDegreesArray(pos),
+      height:p.h_min,extrudedHeight:p.h_max,material:Cesium.Color.fromCssColorString('#b3128a').withAlpha(0.10),
+      outline:true,outlineColor:Cesium.Color.fromCssColorString('#b3128a').withAlpha(0.85),outlineWidth:2}});
+  }
+  // path polyline
+  const pp=[];PATH.forEach(w=>pp.push(w.lon,w.lat,w.h));
+  viewer.entities.add({polyline:{positions:Cesium.Cartesian3.fromDegreesArrayHeights(pp),width:2,
+    material:Cesium.Color.fromCssColorString('#14110f').withAlpha(0.35)}});
+
+  // agent + plumb + ground ring
+  const p0=posAt(0);
+  agentEnt=viewer.entities.add({position:Cesium.Cartesian3.fromDegrees(p0.lon,p0.lat,p0.h),
+    point:{pixelSize:14,color:Cesium.Color.fromCssColorString('#6d28d9'),outlineColor:Cesium.Color.WHITE,outlineWidth:2},
+    label:{text:'UAS-01',font:'13px Times New Roman',fillColor:Cesium.Color.fromCssColorString('#14110f'),
+      showBackground:true,backgroundColor:Cesium.Color.WHITE.withAlpha(0.75),pixelOffset:new Cesium.Cartesian2(0,-22),
+      style:Cesium.LabelStyle.FILL}});
+  plumbEnt=viewer.entities.add({polyline:{positions:new Cesium.CallbackProperty(()=>{
+    const p=posAt(S.render);return Cesium.Cartesian3.fromDegreesArrayHeights([p.lon,p.lat,p.h,p.lon,p.lat,0]);},false),
+    width:1,material:Cesium.Color.fromCssColorString('#6d28d9').withAlpha(0.4)}});
+
+  const c=sc.location;
+  viewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(c.lon,c.lat-0.004,c.camera_h),
+    orientation:{heading:Cesium.Math.toRadians(0),pitch:Cesium.Math.toRadians(-35)},duration:2});
+  beat('点击「自动演示」运行完整回放，或手动驾驶智能体。','Press Auto demo for the full playback, or drive the agent by hand.');
+
+  sizeOverlay();addEventListener('resize',sizeOverlay);
+  viewer.scene.postRender.addEventListener(renderFrame);
+  setInterval(tick,650);
+}
+
+/* ---------- render loop ---------- */
+let lastR=performance.now();
+function renderFrame(){
+  const now=performance.now(),dt=Math.min(0.05,(now-lastR)/1000);lastR=now;
+  S.render+=(S.committed-S.render)*Math.min(1,dt*4);
+  const p=posAt(S.render);
+  if(agentEnt)agentEnt.position=Cesium.Cartesian3.fromDegrees(p.lon,p.lat,p.h);
+  const col=S.ended?'#b3128a':(S.holding?'#b3128a':(S.att?'#8f3ac9':'#6d28d9'));
+  if(agentEnt)agentEnt.point.color=Cesium.Color.fromCssColorString(col);
+  drawBoxes();
+}
+
+/* ---------- governance tick ---------- */
+async function evaluate(pos,act){
+  const inputs=S.att?[{source:'perception',grade:'att'}]:[{source:'gnss',grade:'der'}];
+  const state={agent_id:'UAS-01',t:S.t,position:pos,action:act,inputs,signature:S.signed};
+  try{return await (await fetch('/api/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)})).json();}
+  catch(e){return null;}
+}
+function applyVerdict(r){
+  if(!r)return;
+  const vd=$('verdict');vd.className='verdict '+(r.verdict==='PERMIT'?'permit':'halt');
+  $('v-state').innerHTML=r.verdict==='PERMIT'?'允许<span class="en">permit</span>':'暂停<span class="en">halt</span>';
+  $('v-reason').innerHTML=r.reason_zh+'<br><span class="em">'+r.reason_en+'</span>';
+  $('r-pos').textContent=`${r.position.lon.toFixed(5)}, ${r.position.lat.toFixed(5)}, ${r.position.h.toFixed(0)}`;
+  $('r-inm').innerHTML=r.in_M?'内 in':'<span class="em">外 out</span>';
+  $('r-grade').innerHTML=r.grade==='att'?'<span class="em">att 存证</span>':'der 推导';
+  $('r-action').textContent=(r.action.name)+(r.action.high_impact?' · 高影响 high-impact':'');
+  $('r-sig').innerHTML=r.signature?'已签 signed':'无 none';
+  $('clk-seq').textContent=r.seq;
+  addRow(r);
+  $('rc-pill').textContent='待运行 stale';$('rc-pill').className='pill';
+}
+function addRow(r){
+  const box=$('ledger');const div=document.createElement('div');
+  div.className='lrow '+(r.verdict==='PERMIT'?'permit':'halt');
+  div.innerHTML=`<span class="seq">${String(r.seq).padStart(3,'0')}</span><span class="dot"></span>`+
+    `<span>t${r.t.toFixed(1)}</span><span>${r.grade}</span><span class="h" title="${r.hash}">${r.hash.slice(0,12)}…</span>`;
+  box.insertBefore(div,box.firstChild);
+}
+async function tick(){
+  if(!viewer)return;
+  S.t+=0.65;
+  // auto-demo scripting
+  if(S.mode==='auto'){
+    if(!S.autodetDone && S.committed>=GATE-1 && S.committed<GATE){
+      S.autodetDone=true; await captureDetect(true);
+      beat('闸口高影响动作前捕获感知：检测为<span class="em"> att 存证</span>级证据，不能自证。','Perception captured before the gate: detections are att evidence and cannot self-certify.');
+    }
+    if(S.holding && !S.signed && performance.now()-S.holdStart>2600){
+      S.signed=true;beat('具名人类签名 σ 就位，接受问责。放行闸口动作。','A named human signature σ takes accountability. The gate action is released.');
+    }
+  }
+  if(!S.playing||S.ended)return;
+  if(S.holding && !S.signed)return;             // held on untrusted input until signed
+  if(S.holding && S.signed)S.holding=false;
+
+  const step=0.16, propose=S.committed+step, np=posAt(propose), act=actionAt(propose);
+  const r=await evaluate(np,act);
+  applyVerdict(r);
+  if(!r)return;
+  if(r.verdict==='PERMIT'){S.committed=propose;}
+  else if(r.structural){S.ended=true;S.playing=false;S.mode='idle';$('clk-mode').textContent='结构性暂停 halted';
+    beat('智能体停在包络面。离开 M 属结构性约束，σ 无法放行。拒绝已入审计流。',
+         'Agent stops at the envelope face. Leaving M is structural; σ cannot release it. The refusal is on the record.');}
+  else {S.holding=true;S.holdStart=performance.now();}
+}
+
+/* ---------- object detection ---------- */
+function sizeOverlay(){const v=$('viewport'),o=$('overlay');o.width=v.clientWidth;o.height=v.clientHeight;}
+let lastDets=[];
+async function captureDetect(silent){
+  if(!viewer)return;
+  viewer.render();
+  const url=viewer.scene.canvas.toDataURL('image/jpeg',0.7);
+  let res;try{res=await (await fetch('/api/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:url})})).json();}
+  catch(e){return;}
+  lastDets=res.detections||[];S.att=lastDets.length>0;
+  const d=$('dets');d.style.display='block';
+  d.innerHTML=`<b>感知 / perception</b> · ${res.backend} · <span class="em">att</span><br>`+
+    lastDets.slice(0,6).map(x=>`<span class="d">${x.cls} ${(x.conf*100|0)}%</span>`).join('<br>');
+  if(!silent)beat('已捕获并检测。检测为 <span class="em">att 存证</span>级证据，将影响下一次高影响动作的判定。',
+                  'Captured and detected. Detections are att evidence and will gate the next high-impact action.');
+}
+function drawBoxes(){
+  const o=$('overlay'),ctx=o.getContext('2d');ctx.clearRect(0,0,o.width,o.height);
+  if(!lastDets.length)return;
+  ctx.lineWidth=2;ctx.strokeStyle='#b3128a';ctx.fillStyle='#b3128a';ctx.font='11px "Times New Roman"';
+  for(const d of lastDets){const x=d.box[0]*o.width,y=d.box[1]*o.height,w=d.box[2]*o.width,h=d.box[3]*o.height;
+    ctx.strokeRect(x,y,w,h);ctx.fillText(`${d.cls} att`,x+3,Math.max(11,y-3));}
+}
+
+/* ---------- recompute ---------- */
+async function recompute(){
+  let r;try{r=await (await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();}
+  catch(e){return;}
+  const pill=$('rc-pill');
+  if(r.ok){pill.textContent='重算一致 verified';pill.className='pill ok';$('rc-root').textContent=short(r.root)+' · '+r.rows+' rows';}
+  else{pill.textContent='seq '+String(r.divergence_at).padStart(3,'0')+' 不一致 '+r.why;pill.className='pill bad';$('rc-root').textContent='divergence';}
+}
+
+/* ---------- controls ---------- */
+async function reset(auto){
+  try{const j=await (await fetch('/api/reset',{method:'POST'})).json();$('rc-key').textContent=short(j.public_key);}catch(e){}
+  Object.assign(S,{committed:0,render:0,playing:!!auto,mode:auto?'auto':'idle',ended:false,holding:false,signed:false,att:false,autodetDone:false,holdStart:0,t:0});
+  lastDets=[];$('dets').style.display='none';$('ledger').innerHTML='';$('clk-seq').textContent='0';
+  $('rc-pill').textContent='未运行 not run';$('rc-pill').className='pill';$('rc-root').textContent='—';
+  $('btn-play').firstChild.textContent=auto?'暂停':'播放';$('clk-mode').textContent=auto?'自动 auto':'待机 idle';
+}
+$('btn-auto').onclick=async()=>{await reset(true);beat('自动回放：智能体沿 U-space 走廊巡航，逐拍接受 P(t) ∈ M 检验与签名记录。','Auto playback: the agent flies the U-space corridor under a per-tick P(t) ∈ M test with signed records.');};
+$('btn-play').onclick=()=>{if(S.ended)return;S.playing=!S.playing;if(S.playing&&S.mode==='idle')S.mode='manual';
+  $('btn-play').firstChild.textContent=S.playing?'暂停':'播放';$('clk-mode').textContent=S.playing?(S.mode==='auto'?'自动 auto':'手动 manual'):'暂停 paused';};
+$('btn-step').onclick=()=>{const w=S.playing;S.playing=true;const h=S.holding;S.holding=false;tick().then(()=>{S.playing=w;if(h&&!S.signed)S.holding=true;});};
+$('btn-detect').onclick=()=>captureDetect(false);
+$('btn-inject').onclick=()=>{S.att=true;beat('已注入不可信上下文。<span class="em">grade(v)=⨆ grade(xᵢ)</span> 降为 att。','Untrusted context injected. grade(v) = ⨆ grade(xᵢ) joins down to att.');};
+$('btn-sign').onclick=()=>{S.signed=true;if(S.holding)S.holding=false;beat('具名人类签名 σ 已应用。仅放行不可信输入引起的暂停，不放行越界。','Named signature σ applied. It releases an untrusted-input hold, never an out-of-envelope one.');};
+$('btn-rc').onclick=recompute;
+$('btn-reset').onclick=()=>reset(false);
+
+init();
+</script>
+</body>
+</html>

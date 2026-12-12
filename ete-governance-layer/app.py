@@ -106,7 +106,7 @@ async def api_verify(request: Request):
     except Exception:
         body = None
     bundle = body if body and body.get("rows") is not None else ENGINE.export()
-    return verify(bundle)
+    return verify(bundle, trusted_public_key=ENGINE.public_key_b64())   # a ledger re-signed with another key fails
 
 
 @app.post("/api/reset")
